@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PlayCanvas Local Installer &amp; Hub</title>
+    <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+    <header>
+        <div class="header-inner">
+            <div class="brand">
+                <img class="logo-img" src="/icons/appIcon.png" alt="PlayCanvas" />
+                <div>
+                    <h1>PlayCanvas Local Installer &amp; Hub</h1>
+                    <div class="subtitle" id="root-path">Starting local installer backend...</div>
+                </div>
+            </div>
+            <div class="header-actions">
+                <span class="pill warn" id="backend-pill">Backend: Starting...</span>
+                <span class="pill" id="summary-pill">0 / 9 apps running</span>
+                <button id="install-missing-btn" type="button">Install Missing</button>
+                <button id="check-updates-btn" type="button">Check Updates</button>
+                <button id="update-all-btn" type="button">Update All</button>
+                <button id="stop-all-btn" class="btn-danger" type="button">Stop All Servers</button>
+            </div>
+        </div>
+        <div class="workspace-bar">
+            <span class="workspace-label">Install Folder</span>
+            <input id="install-root-input" readonly />
+            <button id="change-install-root-btn" type="button">Change Folder...</button>
+            <button id="open-install-root-btn" type="button">Open Folder</button>
+            <button id="refresh-btn" type="button">Refresh</button>
+        </div>
+    </header>
+
+    <main>
+        <div class="banner" id="update-banner">
+            <span id="update-banner-text"></span>
+            <button type="button" id="update-banner-close">Dismiss</button>
+        </div>
+
+        <div class="toolbar">
+            <h2 class="section-title" id="apps-section-title">Web Apps &amp; Interactive Environments</h2>
+            <div class="search-box">
+                <input id="search-input" type="search" placeholder="Filter tools (e.g. engine, editor, splat)..." />
+            </div>
+        </div>
+        <div class="grid" id="apps-grid"></div>
+
+        <div class="toolbar" style="margin-top: 8px;">
+            <h2 class="section-title">CLI Tools &amp; Scaffolder (2)</h2>
+        </div>
+        <div class="cli-grid">
+            <section class="card" id="card-create-playcanvas">
+                <div class="card-head">
+                    <div>
+                        <div class="card-cat">CLI Tool</div>
+                        <h2 class="card-title">create-playcanvas</h2>
+                    </div>
+                    <span class="status-badge status-ready" id="badge-create-playcanvas"><span class="dot"></span>CLI Ready</span>
+                </div>
+                <p class="desc">Scaffold a Vite + TypeScript PlayCanvas project using Engine, React, or Web Components.</p>
+                <div class="form-grid">
+                    <div>
+                        <label for="cp-name">Project Name</label>
+                        <input id="cp-name" value="my-playcanvas-app" />
+                    </div>
+                    <div>
+                        <label for="cp-format">Format</label>
+                        <select id="cp-format">
+                            <option value="engine">engine</option>
+                            <option value="react">react</option>
+                            <option value="web-components">web-components</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="cp-starter">Starter</label>
+                        <select id="cp-starter">
+                            <option value="blank">blank</option>
+                            <option value="model-viewer">model-viewer</option>
+                            <option value="splat-viewer">splat-viewer</option>
+                            <option value="product-configurator">product-configurator</option>
+                            <option value="first-person-game">first-person-game</option>
+                            <option value="third-person-game">third-person-game</option>
+                            <option value="platformer">platformer</option>
+                            <option value="scene-editor">scene-editor</option>
+                            <option value="vr">vr</option>
+                            <option value="ar">ar</option>
+                            <option value="web-lens">web-lens</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label for="cp-dir">Parent Folder</label>
+                    <div class="input-row">
+                        <input id="cp-dir" />
+                        <button type="button" id="cp-browse">Browse...</button>
+                    </div>
+                </div>
+                <div class="row">
+                    <button type="button" class="btn-primary" id="cp-run">Scaffold Project</button>
+                    <button type="button" id="cp-open-folder">Open Folder</button>
+                    <button type="button" id="cp-help">--help</button>
+                    <button type="button" data-cli-install="create-playcanvas" id="cp-install">Install</button>
+                    <button type="button" data-cli-update="create-playcanvas" id="cp-update">Update</button>
+                    <button type="button" data-cli-logs="create-playcanvas">Logs</button>
+                    <span class="update-pill" id="update-pill-create-playcanvas">Not checked</span>
+                </div>
+                <pre class="output" id="cp-out">Ready to scaffold a PlayCanvas project.</pre>
+            </section>
+
+            <section class="card" id="card-splat-transform">
+                <div class="card-head">
+                    <div>
+                        <div class="card-cat">CLI Tool</div>
+                        <h2 class="card-title">SplatTransform</h2>
+                    </div>
+                    <span class="status-badge status-ready" id="badge-splat-transform"><span class="dot"></span>CLI Ready</span>
+                </div>
+                <p class="desc">Convert, filter, transform, and merge 3D Gaussian Splat files (PLY, SOG, SPZ, SPLAT, GLB, HTML).</p>
+                <div>
+                    <label for="st-args">CLI Arguments</label>
+                    <div class="input-row">
+                        <input id="st-args" value="--help" placeholder="e.g. input.ply output.sog" />
+                        <button type="button" id="st-pick-file">Pick File...</button>
+                    </div>
+                </div>
+                <div>
+                    <label for="st-cwd">Working Directory</label>
+                    <div class="input-row">
+                        <input id="st-cwd" />
+                        <button type="button" id="st-browse-cwd">Browse...</button>
+                    </div>
+                </div>
+                <div class="row">
+                    <button type="button" class="btn-primary" id="st-run">Run splat-transform</button>
+                    <button type="button" id="st-help">--help</button>
+                    <button type="button" id="st-ver">--version</button>
+                    <button type="button" data-cli-install="splat-transform" id="st-install">Install</button>
+                    <button type="button" data-cli-update="splat-transform" id="st-update">Update</button>
+                    <button type="button" data-cli-logs="splat-transform">Logs</button>
+                    <span class="update-pill" id="update-pill-splat-transform">Not checked</span>
+                </div>
+                <pre class="output" id="st-out">Ready to run splat-transform.</pre>
+            </section>
+        </div>
+    </main>
+
+    <dialog id="logs-dialog">
+        <div class="row" style="justify-content: space-between; margin-bottom: 12px;">
+            <strong id="logs-title">Logs</strong>
+            <button type="button" id="logs-close">Close</button>
+        </div>
+        <pre class="output" id="logs-content" style="max-height: 60vh;"></pre>
+    </dialog>
+
+    <script src="/js/neutralino.js"></script>
+    <script src="/js/main.js"></script>
+</body>
+</html>
