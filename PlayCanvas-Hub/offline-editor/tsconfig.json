@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "paths": {
+      "playcanvas": ["../../build/playcanvas.d.ts"],
+      "@playcanvas/pcui": ["../../pcui/types/index.d.ts"],
+      "@playcanvas/observer": ["../../pcui/node_modules/@playcanvas/observer/types/index.d.ts"]
+    }
+  },
+  "include": ["src/**/*.ts"]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "playcanvas-offline-editor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Offline Desktop Visual Game Editor for PlayCanvas",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node server.mjs"
+  }
+}

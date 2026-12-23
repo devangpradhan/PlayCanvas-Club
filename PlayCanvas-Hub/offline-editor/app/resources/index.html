@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PlayCanvas Offline Game Editor</title>
+    <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+    <div id="editor-root"></div>
+    <script src="/js/neutralino.js"></script>
+    <script>
+        window.addEventListener('error', function (e) {
+            try { Neutralino.debug.log('WIN_ERR: ' + (e.message || e) + ' @ ' + e.filename + ':' + e.lineno, 'ERROR'); } catch (_) {}
+        });
+        window.addEventListener('unhandledrejection', function (e) {
+            try { Neutralino.debug.log('REJ_ERR: ' + (e.reason && e.reason.stack ? e.reason.stack : e.reason), 'ERROR'); } catch (_) {}
+        });
+    </script>
+    <script type="module" src="/dist/editor.js"></script>
+</body>
+</html>

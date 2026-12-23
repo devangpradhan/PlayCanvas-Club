@@ -1,0 +1,11 @@
+node_modules/
+*.log
+neutralinojs.log
+.tmp/
+.DS_Store
+Thumbs.db
+
+# Offline Editor generated builds & sourcemaps
+offline-editor/app/resources/dist/*.map
+offline-editor/projects/*/build/
+offline-editor/projects/*/.export-tmp/
