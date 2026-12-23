@@ -20,23 +20,39 @@ function resolvePlayCanvasRoot() {
     } catch {
         // Fallback below
     }
+    const insideClub = path.resolve(__dirname, '..', 'PlayCanvas');
+    if (fs.existsSync(insideClub)) return insideClub;
     const parentRepo = path.resolve(__dirname, '..', '..');
     if (fs.existsSync(path.join(parentRepo, 'src', 'index.js'))) return parentRepo;
-    const siblingRepo = path.resolve(__dirname, '..', '..', 'PlayCanvas');
-    if (fs.existsSync(siblingRepo)) return siblingRepo;
-    return parentRepo;
+    return insideClub;
 }
 
 const PLAYCANVAS_ROOT = resolvePlayCanvasRoot();
 const require = createRequire(import.meta.url);
 const esbuild = require(path.join(PLAYCANVAS_ROOT, 'node_modules', 'esbuild'));
 
+function firstExisting(candidates) {
+    return candidates.find((p) => fs.existsSync(p)) || candidates[0];
+}
+
 export function createPlayCanvasPlugin() {
     const exactMap = {
-        'playcanvas': path.join(PLAYCANVAS_ROOT, 'build', 'playcanvas', 'src', 'index.js'),
-        '@playcanvas/pcui': path.join(PLAYCANVAS_ROOT, 'pcui', 'dist', 'module', 'src', 'index.mjs'),
-        '@playcanvas/pcui/styles': path.join(PLAYCANVAS_ROOT, 'pcui', 'styles', 'dist', 'index.mjs'),
-        '@playcanvas/observer': path.join(PLAYCANVAS_ROOT, 'pcui', 'node_modules', '@playcanvas', 'observer', 'dist', 'index.mjs')
+        'playcanvas': firstExisting([
+            path.join(PLAYCANVAS_ROOT, 'build', 'playcanvas', 'src', 'index.js'),
+            path.join(PLAYCANVAS_ROOT, 'editor', 'node_modules', 'playcanvas', 'build', 'playcanvas', 'src', 'index.js')
+        ]),
+        '@playcanvas/pcui': firstExisting([
+            path.join(PLAYCANVAS_ROOT, 'pcui', 'dist', 'module', 'src', 'index.mjs'),
+            path.join(PLAYCANVAS_ROOT, 'editor', 'node_modules', '@playcanvas', 'pcui', 'dist', 'module', 'src', 'index.mjs')
+        ]),
+        '@playcanvas/pcui/styles': firstExisting([
+            path.join(PLAYCANVAS_ROOT, 'pcui', 'styles', 'dist', 'index.mjs'),
+            path.join(PLAYCANVAS_ROOT, 'editor', 'node_modules', '@playcanvas', 'pcui', 'styles', 'dist', 'index.mjs')
+        ]),
+        '@playcanvas/observer': firstExisting([
+            path.join(PLAYCANVAS_ROOT, 'pcui', 'node_modules', '@playcanvas', 'observer', 'dist', 'index.mjs'),
+            path.join(PLAYCANVAS_ROOT, 'editor', 'node_modules', '@playcanvas', 'observer', 'dist', 'index.mjs')
+        ])
     };
 
     return {

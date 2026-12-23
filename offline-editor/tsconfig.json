@@ -8,9 +8,15 @@
     "noEmit": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "paths": {
-      "playcanvas": ["../../build/playcanvas.d.ts"],
-      "@playcanvas/pcui": ["../../pcui/types/index.d.ts"],
-      "@playcanvas/observer": ["../../pcui/node_modules/@playcanvas/observer/types/index.d.ts"]
+      "playcanvas": ["../PlayCanvas/build/playcanvas.d.ts"],
+      "@playcanvas/pcui": [
+        "../PlayCanvas/pcui/types/index.d.ts",
+        "../PlayCanvas/editor/node_modules/@playcanvas/pcui/types/index.d.ts"
+      ],
+      "@playcanvas/observer": [
+        "../PlayCanvas/pcui/node_modules/@playcanvas/observer/types/index.d.ts",
+        "../PlayCanvas/editor/node_modules/@playcanvas/observer/types/index.d.ts"
+      ]
     }
   },
   "include": ["src/**/*.ts"]

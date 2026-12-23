@@ -5,6 +5,9 @@ neutralinojs.log
 .DS_Store
 Thumbs.db
 
+# Local PlayCanvas Engine & tools suite (installed inside PlayCanvas-Club/PlayCanvas/)
+PlayCanvas/
+
 # Offline Editor generated builds & sourcemaps
 offline-editor/app/resources/dist/*.map
 offline-editor/projects/*/build/

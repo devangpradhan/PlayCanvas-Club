@@ -1,7 +1,7 @@
 const HUB_PORT = 4000;
 const HUB_API = `http://127.0.0.1:${HUB_PORT}`;
-const DEFAULT_HUB_ROOT = 'C:\\Preinstall\\Game Engine\\PlayCanvas\\PlayCanvas-Club';
-const DEFAULT_INSTALL_ROOT = 'C:\\Preinstall\\Game Engine\\PlayCanvas';
+const DEFAULT_HUB_ROOT = 'C:\\Preinstall\\Game Engine\\PlayCanvas-Club';
+const DEFAULT_INSTALL_ROOT = 'C:\\Preinstall\\Game Engine\\PlayCanvas-Club\\PlayCanvas';
 
 const appsGrid = document.getElementById('apps-grid');
 const rootPathEl = document.getElementById('root-path');
@@ -319,6 +319,9 @@ function buildOpenUrl(product) {
     if (product.supportsSceneId) {
         const input = document.getElementById('editor-scene-id');
         const sceneId = input ? input.value.trim() : '';
+        if (product.openUrl && product.openUrl.startsWith('http://localhost:')) {
+            return `http://localhost:${product.port || 3487}/editor/scene/${encodeURIComponent(sceneId || '1')}`;
+        }
         if (sceneId) {
             return `https://playcanvas.com/editor/scene/${encodeURIComponent(sceneId)}?use_local_frontend`;
         }
@@ -742,6 +745,15 @@ document.getElementById('stop-all-btn').addEventListener('click', async () => {
     }
     await apiFetch('/api/stop-all', { method: 'POST' }, 10000);
     await refresh();
+});
+document.getElementById('launch-official-editor-btn').addEventListener('click', async () => {
+    const product = latestProducts.find((p) => p.id === 'editor');
+    if (!product) return;
+    if (product.status === 'running') {
+        await openProductTarget(product, 'internal');
+    } else {
+        await startApp('editor', 'internal');
+    }
 });
 document.getElementById('launch-offline-editor-btn').addEventListener('click', async () => {
     const product = latestProducts.find((p) => p.id === 'offline-editor');

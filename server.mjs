@@ -7,9 +7,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const HUB_ROOT = __dirname;
 const CONFIG_PATH = path.join(HUB_ROOT, 'config.json');
-const DEFAULT_INSTALL_ROOT = fs.existsSync(path.resolve(HUB_ROOT, '..', 'src', 'index.js'))
-    ? path.resolve(HUB_ROOT, '..')
-    : path.resolve(HUB_ROOT, '..', 'PlayCanvas');
+const DEFAULT_INSTALL_ROOT = path.join(HUB_ROOT, 'PlayCanvas');
 const PORT = Number(process.env.PLAYCANVAS_HUB_PORT || 4000);
 const MAX_LOG_LINES = 300;
 const PNPM_BIN = path.join(HUB_ROOT, '.pnpm', 'node_modules', 'pnpm', 'bin', 'pnpm.cjs');
@@ -51,12 +49,33 @@ function npmInstallBuildSteps(dir, extraEnv = {}) {
 function getProducts(rootDir = getInstallRoot()) {
     return [
         {
+            id: 'editor',
+            name: 'PlayCanvas Editor (Official)',
+            category: 'Visual Editor (Official UI)',
+            kind: 'app',
+            description: 'Official PlayCanvas v2.37 visual editor running 100% offline with local hard-disk storage (local-projects/sandbox).',
+            dir: path.join(rootDir, 'editor'),
+            repoDir: path.join(rootDir, 'editor'),
+            repoUrl: 'https://github.com/playcanvas/editor.git',
+            repoBranch: 'main',
+            ensureDir: path.join(rootDir, 'editor', 'dist'),
+            command: 'npm',
+            args: ['run', 'dev'],
+            port: 3487,
+            readyUrl: 'http://127.0.0.1:3487/js/backend/worker.js',
+            openUrl: 'http://localhost:3487/editor/scene/1',
+            supportsSceneId: true,
+            webUrl: 'https://github.com/playcanvas/editor',
+            buildCheck: path.join(rootDir, 'editor', 'node_modules', '.bin', 'vite.cmd'),
+            updateSteps: () => npmInstallBuildSteps(path.join(rootDir, 'editor'), { npm_config_allow_git: 'all' })
+        },
+        {
             id: 'offline-editor',
-            name: 'PlayCanvas Offline Editor',
-            category: 'Offline Visual Game Editor',
+            name: 'PlayCanvas Lite Studio (.EXE Builder)',
+            category: 'Lightweight Studio & EXE Exporter',
             kind: 'app',
             builtin: true,
-            description: 'Standalone 100% offline 3D scene editor with Hierarchy, Gizmos, Inspector, Script Editor, Play Mode & Web/EXE Exporter.',
+            description: 'Lightweight offline 3D scene editor with built-in JS script editor and standalone Web / Windows .EXE exporter.',
             dir: OFFLINE_EDITOR_DIR,
             repoDir: OFFLINE_EDITOR_DIR,
             repoUrl: 'Built-in Local Studio',
@@ -114,27 +133,6 @@ function getProducts(rootDir = getInstallRoot()) {
                 ...npmInstallBuildSteps(rootDir),
                 { label: 'examples npm install', cmd: 'npm', args: ['install'], cwd: path.join(rootDir, 'examples') }
             ]
-        },
-        {
-            id: 'editor',
-            name: 'PlayCanvas Editor',
-            category: 'Visual Editor',
-            kind: 'app',
-            description: 'Open-source 3D visual editor frontend loaded onto playcanvas.com via use_local_frontend.',
-            dir: path.join(rootDir, 'editor'),
-            repoDir: path.join(rootDir, 'editor'),
-            repoUrl: 'https://github.com/playcanvas/editor.git',
-            repoBranch: 'main',
-            ensureDir: path.join(rootDir, 'editor', 'dist'),
-            command: 'npm',
-            args: ['run', 'dev'],
-            port: 3487,
-            readyUrl: 'http://127.0.0.1:3487/js/editor.js',
-            openUrl: 'https://playcanvas.com/editor?use_local_frontend',
-            supportsSceneId: true,
-            webUrl: 'https://github.com/playcanvas/editor',
-            buildCheck: path.join(rootDir, 'editor', 'node_modules', '.bin', 'vite.cmd'),
-            updateSteps: () => npmInstallBuildSteps(path.join(rootDir, 'editor'), { npm_config_allow_git: 'all' })
         },
         {
             id: 'react',
@@ -654,6 +652,11 @@ function isRepoInstalled(product) {
     return fs.existsSync(path.join(product.repoDir, '.git'));
 }
 
+function isLocalFolderReady(product) {
+    return fs.existsSync(path.join(product.dir, 'package.json')) &&
+        (!product.buildCheck || fs.existsSync(product.buildCheck));
+}
+
 async function cloneRepoIfNeeded(product) {
     if (product.builtin) {
         return { ok: true, cloned: false };
@@ -981,7 +984,7 @@ async function uninstallProduct(product) {
 async function getProductStatuses() {
     const products = getProducts();
     return Promise.all(products.map(async (p) => {
-        const installed = isRepoInstalled(p) && fs.existsSync(p.dir);
+        const installed = (isRepoInstalled(p) || isLocalFolderReady(p)) && fs.existsSync(p.dir);
         const built = installed && (p.buildCheck ? fs.existsSync(p.buildCheck) : true);
         const state = getState(p.id);
         const busy = state.installing || state.updating;
@@ -1113,6 +1116,12 @@ const server = http.createServer(async (req, res) => {
                 return sendJson(res, 400, { ok: false, error: 'Install folder path is required' });
             }
             const resolved = path.resolve(nextRoot);
+            if (resolved === path.resolve(HUB_ROOT)) {
+                return sendJson(res, 400, {
+                    ok: false,
+                    error: 'Install folder cannot be PlayCanvas-Club root itself. Use PlayCanvas-Club\\PlayCanvas instead.'
+                });
+            }
             fs.mkdirSync(resolved, { recursive: true });
             cleanupAllChildren();
             runtimeState.clear();
@@ -1204,7 +1213,7 @@ const server = http.createServer(async (req, res) => {
             const products = getProducts();
             const results = [];
             for (const p of products) {
-                const installed = isRepoInstalled(p) && fs.existsSync(p.dir);
+                const installed = (isRepoInstalled(p) || isLocalFolderReady(p)) && fs.existsSync(p.dir);
                 const built = installed && (p.buildCheck ? fs.existsSync(p.buildCheck) : true);
                 if (!installed || !built) {
                     results.push(await installProduct(p));

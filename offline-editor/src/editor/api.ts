@@ -56,8 +56,8 @@ async function findServerScriptPath(): Promise<string | null> {
         candidates.push(`${cleanCwd}\\server.mjs`, `${cleanCwd}\\..\\server.mjs`);
     }
     candidates.push(
-        'C:\\Preinstall\\Game Engine\\PlayCanvas\\PlayCanvas-Club\\offline-editor\\server.mjs',
-        'C:\\Preinstall\\Game Engine\\PlayCanvas\\PlayCanvas-Hub\\offline-editor\\server.mjs'
+        'C:\\Preinstall\\Game Engine\\PlayCanvas-Club\\offline-editor\\server.mjs',
+        'C:\\Preinstall\\Game Engine\\PlayCanvas\\PlayCanvas-Club\\offline-editor\\server.mjs'
     );
 
     for (const c of candidates) {

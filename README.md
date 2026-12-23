@@ -56,7 +56,7 @@ By default, the backend listens on `http://127.0.0.1:4000/`.
 
 | Setting | Source | Default |
 | --- | --- | --- |
-| Install Root | `PLAYCANVAS_INSTALL_DIR` env var or `config.json` (`installRoot`) | `..\PlayCanvas` (relative to Hub root) |
+| Install Root | `PLAYCANVAS_INSTALL_DIR` env var or `config.json` (`installRoot`) | `./PlayCanvas` (inside `PlayCanvas-Club`) |
 | Backend Port | `PLAYCANVAS_HUB_PORT` env var | `4000` |
 
 Changing the **Install Folder** in the Hub UI saves the path to `config.json` via `POST /api/settings`, stops any running child servers, and refreshes the status of all 11 tools against the new directory.

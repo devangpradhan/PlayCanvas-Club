@@ -24,9 +24,11 @@ function resolvePlayCanvasRoot() {
     } catch {
         // Fallback below
     }
+    const insideClub = path.resolve(EDITOR_ROOT, '..', 'PlayCanvas');
+    if (fs.existsSync(insideClub)) return insideClub;
     const parentRepo = path.resolve(EDITOR_ROOT, '..', '..');
     if (fs.existsSync(path.join(parentRepo, 'src', 'index.js'))) return parentRepo;
-    return path.resolve(EDITOR_ROOT, '..', '..', 'PlayCanvas');
+    return insideClub;
 }
 
 const PLAYCANVAS_ROOT = resolvePlayCanvasRoot();
