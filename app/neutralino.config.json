@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/neutralinojs/neutralinojs/main/schemas/neutralino.config.schema.json",
-  "applicationId": "com.playcanvas.installer.hub",
+  "applicationId": "com.playcanvas.club",
   "version": "1.0.0",
   "defaultMode": "window",
   "port": 0,
@@ -22,7 +22,7 @@
   ],
   "modes": {
     "window": {
-      "title": "PlayCanvas Local Installer & Hub",
+      "title": "PlayCanvas Club",
       "width": 1380,
       "height": 880,
       "minWidth": 940,
@@ -36,7 +36,7 @@
       "maximize": false,
       "hidden": false,
       "resizable": true,
-      "exitProcessOnClose": false
+      "exitProcessOnClose": true
     }
   },
   "cli": {
@@ -48,3 +48,4 @@
     "clientVersion": "nightly"
   }
 }
+

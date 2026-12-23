@@ -1,4 +1,4 @@
-# PlayCanvas Local Installer & Hub
+# PlayCanvas Club (Local Studio & Suite Hub)
 
 A standalone desktop installer, process manager, and launcher for the open-source PlayCanvas ecosystem. Built with a [Neutralinojs](https://neutralino.js.org/) desktop UI (`app/`) and a local Node.js backend (`server.mjs`), it lets you clone, build, update, run, and inspect all PlayCanvas web apps and CLI tools from one place.
 
@@ -6,6 +6,8 @@ A standalone desktop installer, process manager, and launcher for the open-sourc
 
 ## Features
 
+- **Built-in Internal Browser & Window Launcher**: Open local PlayCanvas apps directly inside PlayCanvas-Hub's multi-tab internal browser (with Reload, Pop-out Neutralino WebView2 window, and optional external Edge fallback).
+- **Bundled PlayCanvas Offline Editor (`offline-editor/`)**: Includes a complete, 100% offline 3D visual game editor (Scene Hierarchy, Gizmos, Inspector, Built-in JS Script Editor, Live Play Mode, and Web / Windows `.exe` Exporter) pre-wired on port `4100`.
 - **One-Click Repo Installer & Builder**: Clone missing PlayCanvas repositories directly from GitHub (`--depth 1`), install dependencies (`npm` / bundled `pnpm`), and run their build pipelines.
 - **Update Checker & Updater**: Compare local `HEAD` commits against remote `origin/HEAD` across all 11 tools and fast-forward pull + rebuild when updates are available.
 - **Local Server Lifecycle Manager**: Start, stop, or batch-stop local dev/preview servers with automatic port readiness checks, live log inspection, and full child-process tree cleanup on exit.
@@ -33,10 +35,10 @@ A standalone desktop installer, process manager, and launcher for the open-sourc
 Double-click or run:
 
 ```bat
-PlayCanvas-Hub.bat
+PlayCanvas-Club.bat
 ```
 
-The batch script clears any stale listener on `127.0.0.1:4000` and launches `app\dist\playcanvas-hub\playcanvas-hub-win_x64.exe`. When the window opens, the frontend automatically checks `http://127.0.0.1:4000/api/products` and spawns `node server.mjs` if the backend is not already running.
+The batch script clears any stale listener on `127.0.0.1:4000` and `127.0.0.1:4100` and launches PlayCanvas Club (`app\dist\playcanvas-hub\playcanvas-hub-win_x64.exe`). When the window opens, the frontend automatically checks `http://127.0.0.1:4000/api/products` and spawns `node server.mjs` if the backend is not already running.
 
 ### Run the Backend Standalone (Optional)
 
@@ -65,8 +67,9 @@ Changing the **Install Folder** in the Hub UI saves the path to `config.json` vi
 
 ### Web Apps & Interactive Environments (9)
 
-| ID | Name | Category | Default Port | Repository |
+| ID | Name | Category | Default Port | Repository / Source |
 | --- | --- | --- | --- | --- |
+| `offline-editor` | PlayCanvas Offline Editor | Offline Visual Game Editor | `4100` | Built-in (`offline-editor/`) |
 | `engine` | PlayCanvas Engine | Core Engine (Library) | `51000` | [playcanvas/engine](https://github.com/playcanvas/engine) |
 | `examples` | PlayCanvas Examples | Examples Browser | `5555` | [playcanvas/engine](https://github.com/playcanvas/engine) |
 | `editor` | PlayCanvas Editor | Visual Editor | `3487` | [playcanvas/editor](https://github.com/playcanvas/editor) |
@@ -123,6 +126,7 @@ All endpoints are served from `http://127.0.0.1:4000` (or `PLAYCANVAS_HUB_PORT`)
 | `POST` | `/api/stop/:id` | Stop a running app server process tree |
 | `POST` | `/api/stop-all` | Stop all managed child server processes |
 | `POST` | `/api/install/:id` | Clone (or initialize git repo) and run install/build steps for a product |
+| `POST` | `/api/uninstall/:id` | Stop and delete/uninstall a local tool or build output |
 | `POST` | `/api/install-all` | Install and build all missing or unbuilt products |
 | `POST` | `/api/check-updates` | Check `git ls-remote origin HEAD` against local `HEAD` for all products |
 | `POST` | `/api/update/:id` | Pull `--ff-only` and rebuild if changed (supports `{ "force": true }`) |

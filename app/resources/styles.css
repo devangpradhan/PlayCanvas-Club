@@ -28,6 +28,17 @@ html, body {
     user-select: none;
 }
 
+body.browser-mode {
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+body.browser-mode main {
+    display: none;
+}
+
 pre, input, select, code {
     user-select: text;
 }
@@ -433,4 +444,104 @@ dialog {
 
 dialog::backdrop {
     background: rgba(0, 0, 0, 0.65);
+}
+
+.browser-tabs-bar {
+    max-width: 1420px;
+    margin: 0 auto;
+    padding: 0 22px 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.tab-chip {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.tab-chip.active {
+    background: #2b384e;
+    border-color: var(--accent);
+    color: #fff;
+}
+
+.tab-close {
+    font-size: 0.85rem;
+    line-height: 1;
+    padding: 1px 4px;
+    border-radius: 4px;
+    color: var(--muted);
+}
+
+.tab-close:hover {
+    background: rgba(239, 68, 68, 0.25);
+    color: #fff;
+}
+
+.internal-browser-view {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: #0d1117;
+}
+
+.internal-browser-view[hidden] {
+    display: none;
+}
+
+.ib-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    background: #141923;
+    border-bottom: 1px solid var(--border);
+}
+
+.ib-title {
+    font-weight: 700;
+    font-size: 0.84rem;
+    color: #fff;
+    white-space: nowrap;
+}
+
+.ib-url {
+    flex: 1;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 0.78rem;
+    padding: 5px 9px;
+}
+
+.ib-frames-host {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+}
+
+.ib-frame {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: #0d1117;
+}
+
+.ib-frame[hidden] {
+    display: none;
+}
+
+.card.card-featured {
+    border-color: rgba(255, 102, 0, 0.55);
+    box-shadow: 0 0 0 1px rgba(255, 102, 0, 0.15) inset;
 }

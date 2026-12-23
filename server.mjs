@@ -7,11 +7,14 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const HUB_ROOT = __dirname;
 const CONFIG_PATH = path.join(HUB_ROOT, 'config.json');
-const DEFAULT_INSTALL_ROOT = path.resolve(HUB_ROOT, '..', 'PlayCanvas');
+const DEFAULT_INSTALL_ROOT = fs.existsSync(path.resolve(HUB_ROOT, '..', 'src', 'index.js'))
+    ? path.resolve(HUB_ROOT, '..')
+    : path.resolve(HUB_ROOT, '..', 'PlayCanvas');
 const PORT = Number(process.env.PLAYCANVAS_HUB_PORT || 4000);
 const MAX_LOG_LINES = 300;
 const PNPM_BIN = path.join(HUB_ROOT, '.pnpm', 'node_modules', 'pnpm', 'bin', 'pnpm.cjs');
 const REACT_PLAYGROUND_DIR = path.join(HUB_ROOT, 'react-playground');
+const OFFLINE_EDITOR_DIR = path.join(HUB_ROOT, 'offline-editor');
 
 function loadConfig() {
     let saved = {};
@@ -24,7 +27,7 @@ function loadConfig() {
     }
     const installRoot = process.env.PLAYCANVAS_INSTALL_DIR
         ? path.resolve(process.env.PLAYCANVAS_INSTALL_DIR)
-        : path.resolve(saved.installRoot || DEFAULT_INSTALL_ROOT);
+        : (saved.installRoot ? path.resolve(HUB_ROOT, saved.installRoot) : DEFAULT_INSTALL_ROOT);
     return { installRoot };
 }
 
@@ -47,6 +50,27 @@ function npmInstallBuildSteps(dir, extraEnv = {}) {
 
 function getProducts(rootDir = getInstallRoot()) {
     return [
+        {
+            id: 'offline-editor',
+            name: 'PlayCanvas Offline Editor',
+            category: 'Offline Visual Game Editor',
+            kind: 'app',
+            builtin: true,
+            description: 'Standalone 100% offline 3D scene editor with Hierarchy, Gizmos, Inspector, Script Editor, Play Mode & Web/EXE Exporter.',
+            dir: OFFLINE_EDITOR_DIR,
+            repoDir: OFFLINE_EDITOR_DIR,
+            repoUrl: 'Built-in Local Studio',
+            command: process.execPath,
+            args: ['server.mjs'],
+            port: 4100,
+            readyUrl: 'http://127.0.0.1:4100/api/health',
+            openUrl: 'http://127.0.0.1:4100/',
+            webUrl: 'http://127.0.0.1:4100/',
+            buildCheck: path.join(OFFLINE_EDITOR_DIR, 'app', 'resources', 'dist', 'editor.js'),
+            updateSteps: () => [
+                { label: 'build offline editor', cmd: process.execPath, args: ['build.mjs'], cwd: OFFLINE_EDITOR_DIR }
+            ]
+        },
         {
             id: 'engine',
             name: 'PlayCanvas Engine',
@@ -382,8 +406,9 @@ function spawnProduct(product) {
     state.startedAt = Date.now();
 
     const isWin = process.platform === 'win32';
-    const cmd = isWin ? 'cmd.exe' : product.command;
-    const args = isWin ? ['/d', '/s', '/c', product.command, ...product.args] : product.args;
+    const useDirect = product.command === process.execPath;
+    const cmd = (isWin && !useDirect) ? 'cmd.exe' : product.command;
+    const args = (isWin && !useDirect) ? ['/d', '/s', '/c', product.command, ...product.args] : product.args;
 
     const proc = spawn(cmd, args, {
         cwd: product.dir,
@@ -623,10 +648,16 @@ function execAsync(cmd, args, { cwd, env = {}, timeoutMs = 300000, logId = null 
 }
 
 function isRepoInstalled(product) {
+    if (product.builtin) {
+        return fs.existsSync(product.dir);
+    }
     return fs.existsSync(path.join(product.repoDir, '.git'));
 }
 
 async function cloneRepoIfNeeded(product) {
+    if (product.builtin) {
+        return { ok: true, cloned: false };
+    }
     const repoDir = product.repoDir;
     if (fs.existsSync(path.join(repoDir, '.git'))) {
         return { ok: true, cloned: false };
@@ -757,6 +788,18 @@ async function installProduct(product) {
 
 async function checkRepoUpdate(product) {
     const state = getState(product.id);
+    if (product.builtin) {
+        state.updateInfo = {
+            localSha: 'local',
+            remoteSha: 'local',
+            updateAvailable: false,
+            notInstalled: false,
+            builtin: true,
+            checkedAt: Date.now(),
+            error: null
+        };
+        return state.updateInfo;
+    }
     const repoDir = product.repoDir || product.dir;
     if (!fs.existsSync(path.join(repoDir, '.git'))) {
         state.updateInfo = {
@@ -801,6 +844,9 @@ async function checkRepoUpdate(product) {
 }
 
 async function updateProduct(product, { force = false } = {}) {
+    if (product.builtin) {
+        return installProduct(product);
+    }
     if (!isRepoInstalled(product)) {
         return installProduct(product);
     }
@@ -883,6 +929,55 @@ async function updateProduct(product, { force = false } = {}) {
     }
 }
 
+async function uninstallProduct(product) {
+    if (product.builtin) {
+        return { ok: false, id: product.id, error: 'Built-in Offline Editor cannot be deleted.' };
+    }
+    const state = getState(product.id);
+    if (state.installing || state.updating) {
+        return { ok: false, id: product.id, error: 'Install or update in progress. Try again once finished.' };
+    }
+    if (state.proc) {
+        killProcessTree(state.proc.pid);
+        state.proc = null;
+        state.starting = false;
+        state.actualPort = null;
+    }
+
+    const rootDir = path.resolve(getInstallRoot());
+    const removed = [];
+
+    if (product.id === 'engine') {
+        const buildDir = path.join(rootDir, 'build');
+        if (fs.existsSync(buildDir)) {
+            fs.rmSync(buildDir, { recursive: true, force: true });
+            removed.push(buildDir);
+        }
+    } else if (product.id === 'examples') {
+        for (const sub of ['node_modules', 'dist']) {
+            const p = path.join(rootDir, 'examples', sub);
+            if (fs.existsSync(p)) {
+                fs.rmSync(p, { recursive: true, force: true });
+                removed.push(p);
+            }
+        }
+    } else {
+        const targetDir = path.resolve(product.repoDir || product.dir);
+        if (targetDir === rootDir || targetDir === path.resolve(HUB_ROOT)) {
+            return { ok: false, id: product.id, error: 'Refusing to delete protected root directory.' };
+        }
+        if (fs.existsSync(targetDir)) {
+            fs.rmSync(targetDir, { recursive: true, force: true });
+            removed.push(targetDir);
+        }
+    }
+
+    state.updateInfo = null;
+    state.lastError = null;
+    appendLog(product.id, `[club] Deleted / uninstalled (${removed.join(', ') || 'nothing on disk'}).`);
+    return { ok: true, id: product.id, removed };
+}
+
 async function getProductStatuses() {
     const products = getProducts();
     return Promise.all(products.map(async (p) => {
@@ -945,6 +1040,8 @@ async function getProductStatuses() {
             repoUrl: p.repoUrl,
             installed,
             built,
+            builtin: Boolean(p.builtin),
+            canEmbed: !p.openUrl.startsWith('https://'),
             managed: Boolean(state.proc),
             installing: state.installing,
             updating: state.updating,
@@ -991,7 +1088,7 @@ const server = http.createServer(async (req, res) => {
             const links = files
                 .map((f) => `<li><a href="http://localhost:51000/${f}" target="_blank" rel="noopener">http://localhost:51000/${f}</a></li>`)
                 .join('');
-            const engineHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>PlayCanvas Engine Local Server</title><style>body{font-family:"Segoe UI",system-ui,sans-serif;background:#11151c;color:#eef2f6;max-width:840px;margin:40px auto;padding:0 20px;line-height:1.5}a{color:#ff8a3d}code{background:#191f2a;padding:3px 7px;border-radius:6px;border:1px solid #2d3748}ul{background:#191f2a;padding:16px 32px;border-radius:10px;border:1px solid #2d3748}.btn{display:inline-block;margin:8px 8px 0 0;padding:9px 14px;background:#ff6600;color:#111;font-weight:700;border-radius:8px;text-decoration:none}</style></head><body><h1>PlayCanvas Engine (Local Build Server)</h1><p>The core PlayCanvas Engine is a JavaScript/TypeScript library built into <code>${buildDir}</code> and served with CORS enabled at <code>http://localhost:51000/</code>.</p><p><a class="btn" href="https://playcanvas.com/editor?use_local_engine=http://localhost:51000/playcanvas.dbg.js" target="_blank" rel="noopener">Launch Editor with Local Engine (Debug)</a></p><h2>Built Engine Files</h2><ul>${links || '<li>No built files found yet. Install/Update PlayCanvas Engine from PlayCanvas Hub.</li>'}</ul></body></html>`;
+            const engineHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>PlayCanvas Engine Local Server</title><style>body{font-family:"Segoe UI",system-ui,sans-serif;background:#11151c;color:#eef2f6;max-width:840px;margin:40px auto;padding:0 20px;line-height:1.5}a{color:#ff8a3d}code{background:#191f2a;padding:3px 7px;border-radius:6px;border:1px solid #2d3748}ul{background:#191f2a;padding:16px 32px;border-radius:10px;border:1px solid #2d3748}.btn{display:inline-block;margin:8px 8px 0 0;padding:9px 14px;background:#ff6600;color:#111;font-weight:700;border-radius:8px;text-decoration:none}</style></head><body><h1>PlayCanvas Engine (Local Build Server)</h1><p>The core PlayCanvas Engine is a JavaScript/TypeScript library built into <code>${buildDir}</code> and served with CORS enabled at <code>http://localhost:51000/</code>.</p><p><a class="btn" href="https://playcanvas.com/editor?use_local_engine=http://localhost:51000/playcanvas.dbg.js" target="_blank" rel="noopener">Launch Editor with Local Engine (Debug)</a></p><h2>Built Engine Files</h2><ul>${links || '<li>No built files found yet. Install/Update PlayCanvas Engine from PlayCanvas Club.</li>'}</ul></body></html>`;
             res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
             res.end(engineHtml);
             return;
@@ -1091,6 +1188,16 @@ const server = http.createServer(async (req, res) => {
             }
             const result = await installProduct(product);
             return sendJson(res, result.ok ? 200 : 500, result);
+        }
+
+        if (req.method === 'POST' && pathname.startsWith('/api/uninstall/')) {
+            const id = pathname.slice('/api/uninstall/'.length);
+            const product = getProductById(id);
+            if (!product) {
+                return sendJson(res, 404, { error: 'Unknown product' });
+            }
+            const result = await uninstallProduct(product);
+            return sendJson(res, result.ok ? 200 : 400, result);
         }
 
         if (req.method === 'POST' && pathname === '/api/install-all') {
@@ -1238,7 +1345,7 @@ process.on('SIGTERM', () => {
 process.on('exit', cleanupAllChildren);
 
 server.listen(PORT, '127.0.0.1', () => {
-    console.log(`PlayCanvas Local Installer & Hub running at http://127.0.0.1:${PORT}/`);
-    console.log(`Hub App Root: ${HUB_ROOT}`);
+    console.log(`PlayCanvas Club backend running at http://127.0.0.1:${PORT}/`);
+    console.log(`Club Root: ${HUB_ROOT}`);
     console.log(`Install Root: ${getInstallRoot()}`);
 });

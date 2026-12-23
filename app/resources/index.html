@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>PlayCanvas Local Installer &amp; Hub</title>
+    <title>PlayCanvas Club</title>
     <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -12,13 +12,14 @@
             <div class="brand">
                 <img class="logo-img" src="/icons/appIcon.png" alt="PlayCanvas" />
                 <div>
-                    <h1>PlayCanvas Local Installer &amp; Hub</h1>
-                    <div class="subtitle" id="root-path">Starting local installer backend...</div>
+                    <h1>PlayCanvas Club</h1>
+                    <div class="subtitle" id="root-path">Starting PlayCanvas Club backend...</div>
                 </div>
             </div>
             <div class="header-actions">
                 <span class="pill warn" id="backend-pill">Backend: Starting...</span>
-                <span class="pill" id="summary-pill">0 / 9 apps running</span>
+                <span class="pill" id="summary-pill">0 / 10 apps running</span>
+                <button id="launch-offline-editor-btn" class="btn-primary" type="button">Open Offline Editor</button>
                 <button id="install-missing-btn" type="button">Install Missing</button>
                 <button id="check-updates-btn" type="button">Check Updates</button>
                 <button id="update-all-btn" type="button">Update All</button>
@@ -32,9 +33,12 @@
             <button id="open-install-root-btn" type="button">Open Folder</button>
             <button id="refresh-btn" type="button">Refresh</button>
         </div>
+        <div class="browser-tabs-bar" id="browser-tabs-bar">
+            <button type="button" class="tab-chip active" data-tab-id="hub">Club Dashboard</button>
+        </div>
     </header>
 
-    <main>
+    <main id="hub-view">
         <div class="banner" id="update-banner">
             <span id="update-banner-text"></span>
             <button type="button" id="update-banner-close">Dismiss</button>
@@ -43,7 +47,7 @@
         <div class="toolbar">
             <h2 class="section-title" id="apps-section-title">Web Apps &amp; Interactive Environments</h2>
             <div class="search-box">
-                <input id="search-input" type="search" placeholder="Filter tools (e.g. engine, editor, splat)..." />
+                <input id="search-input" type="search" placeholder="Filter tools (e.g. offline, engine, editor, splat)..." />
             </div>
         </div>
         <div class="grid" id="apps-grid"></div>
@@ -104,6 +108,7 @@
                     <button type="button" id="cp-help">--help</button>
                     <button type="button" data-cli-install="create-playcanvas" id="cp-install">Install</button>
                     <button type="button" data-cli-update="create-playcanvas" id="cp-update">Update</button>
+                    <button type="button" class="btn-danger" data-cli-delete="create-playcanvas" id="cp-delete">Delete</button>
                     <button type="button" data-cli-logs="create-playcanvas">Logs</button>
                     <span class="update-pill" id="update-pill-create-playcanvas">Not checked</span>
                 </div>
@@ -139,6 +144,7 @@
                     <button type="button" id="st-ver">--version</button>
                     <button type="button" data-cli-install="splat-transform" id="st-install">Install</button>
                     <button type="button" data-cli-update="splat-transform" id="st-update">Update</button>
+                    <button type="button" class="btn-danger" data-cli-delete="splat-transform" id="st-delete">Delete</button>
                     <button type="button" data-cli-logs="splat-transform">Logs</button>
                     <span class="update-pill" id="update-pill-splat-transform">Not checked</span>
                 </div>
@@ -146,6 +152,18 @@
             </section>
         </div>
     </main>
+
+    <section id="internal-browser-view" class="internal-browser-view" hidden>
+        <div class="ib-toolbar">
+            <span class="ib-title" id="ib-title">Internal Browser</span>
+            <input class="ib-url" id="ib-url" readonly />
+            <button type="button" id="ib-reload">Reload</button>
+            <button type="button" id="ib-popout">Pop-out Window</button>
+            <button type="button" id="ib-edge">Open in Edge</button>
+            <button type="button" class="btn-danger" id="ib-close-tab">Close Tab</button>
+        </div>
+        <div class="ib-frames-host" id="ib-frames-host"></div>
+    </section>
 
     <dialog id="logs-dialog">
         <div class="row" style="justify-content: space-between; margin-bottom: 12px;">
